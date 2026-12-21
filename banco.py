@@ -10,6 +10,7 @@ def normalizar_link(link: str) -> str:
 
 def inicializar_banco(caminho: str | Path) -> None:
     with closing(sqlite3.connect(caminho)) as conexao:
+        conexao.execute("PRAGMA foreign_keys = ON")
         with conexao:
             conexao.execute(
                 """
@@ -56,6 +57,7 @@ def salvar_oferta(
     agora = datetime.now(timezone.utc).isoformat()
 
     with closing(sqlite3.connect(caminho)) as conexao:
+        conexao.execute("PRAGMA foreign_keys = ON")
         with conexao:
             oferta_atual = conexao.execute(
                 """
@@ -102,6 +104,23 @@ def salvar_oferta(
                 registrar_historico(
                     conexao, usuario_id, link_normalizado, preco, agora
                 )
+
+
+def obter_historico_precos(
+    caminho: str | Path, usuario_id: str, link: str
+) -> list[float]:
+    link_normalizado = normalizar_link(link)
+    with closing(sqlite3.connect(caminho)) as conexao:
+        linhas = conexao.execute(
+            """
+            SELECT preco
+            FROM historico_precos
+            WHERE usuario_id = ? AND link = ?
+            ORDER BY rowid
+            """,
+            (usuario_id, link_normalizado),
+        ).fetchall()
+    return [linha[0] for linha in linhas]
 
 
 def registrar_historico(
