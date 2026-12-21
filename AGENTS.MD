@@ -30,3 +30,10 @@ Python 3.12, Telethon, SQLite, pytest, PyYAML
 ## Comandos
 - Rodar: python main.py
 - Testar: pytest
+
+
+## Formato dos arquivos YAML
+- Respeitar a estrutura e a hierarquia dos   arquivos de configuração
+  existentes. Não mover, aninhar ou misturar chaves de um arquivo em
+  outro sem eu pedir. Antes de alterar qualquer arquivo de configuração,
+  mostrar como vai ficar e esperar minha aprovação.

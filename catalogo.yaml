@@ -1,0 +1,8 @@
+produtos:
+  - produto: Airfryer Philips Walita 4,1L
+    marca: philips
+    modelo: ["ra9200", "ra 9200"]
+    aliases: ["air fryer walita", "fritadeira walita"]
+    preco_maximo: 1200
+    bom_preco: 950
+    excluir: ["usado", "defeito"]

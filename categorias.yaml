@@ -1,0 +1,10 @@
+categorias:
+  - nome: eletronicos
+    palavras: ["fone", "smartphone", "caixa de som", "tv"]
+    preco_maximo: 3000
+  - nome: eletrodomesticos
+    palavras: ["airfryer", "liquidificador", "aspirador"]
+    preco_maximo: 1500
+alerta:
+  desconto_minimo_pct: 25
+  abaixo_mediana_pct: 15
