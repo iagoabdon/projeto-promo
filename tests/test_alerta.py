@@ -2,12 +2,15 @@ import asyncio
 import json
 import logging
 import sqlite3
+import ssl
 import threading
 from io import BytesIO
 from urllib.error import URLError
 
 import pytest
 
+import alerta
+import certifi
 from alerta import (
     ErroEnvioAlerta,
     enfileirar_alerta,
@@ -55,15 +58,30 @@ def test_formata_mensagem_em_texto_puro_e_corta_titulo():
     assert titulo.endswith("...")
 
 
-def test_envia_json_sem_parse_mode_com_timeout_simulado():
+def test_envia_json_sem_parse_mode_com_contexto_tls_verificado_simulado(
+    monkeypatch,
+):
     chamadas = []
+    cafiles = []
+    criar_contexto = ssl.create_default_context
 
-    def abrir_url(requisicao, timeout):
+    def criar_contexto_com_cafile(*, cafile):
+        cafiles.append(cafile)
+        return criar_contexto(cafile=cafile)
+
+    monkeypatch.setattr(
+        alerta.ssl, "create_default_context", criar_contexto_com_cafile
+    )
+
+    def abrir_url(requisicao, timeout, context):
         chamadas.append(
             (
                 requisicao.method,
                 json.loads(requisicao.data.decode("utf-8")),
                 timeout,
+                context.verify_mode,
+                context.check_hostname,
+                context.cert_store_stats()["x509_ca"] > 0,
             )
         )
         return BytesIO(b'{"ok": true}')
@@ -81,8 +99,12 @@ def test_envia_json_sem_parse_mode_com_timeout_simulado():
             "POST",
             {"chat_id": "12345", "text": "texto simples"},
             3,
+            ssl.CERT_REQUIRED,
+            True,
+            True,
         )
     ]
+    assert cafiles == [certifi.where()]
 
 
 def test_erro_de_rede_nao_expoe_excecao_original():

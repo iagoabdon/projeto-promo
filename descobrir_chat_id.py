@@ -1,7 +1,10 @@
 import json
+import ssl
 from typing import Any
 from urllib.error import URLError
 from urllib.request import Request, urlopen
+
+import certifi
 
 from alerta import TIMEOUT_ENVIO_SEGUNDOS, carregar_token_bot
 
@@ -43,7 +46,12 @@ def consultar_chat_ids(
     endereco = f"https://api.telegram.org/bot{token}/getUpdates?limit=100&timeout=0"
     requisicao = Request(endereco, method="GET")
     try:
-        with abrir_url(requisicao, timeout=timeout) as resposta:
+        contexto_tls = ssl.create_default_context(cafile=certifi.where())
+        with abrir_url(
+            requisicao,
+            timeout=timeout,
+            context=contexto_tls,
+        ) as resposta:
             retorno = json.loads(resposta.read().decode("utf-8"))
     except (URLError, OSError, UnicodeDecodeError, json.JSONDecodeError):
         raise ErroConsultaChat() from None

@@ -2,6 +2,7 @@ import asyncio
 import json
 import logging
 import os
+import ssl
 from collections.abc import Awaitable, Callable
 from datetime import datetime, timezone
 from pathlib import Path
@@ -9,6 +10,7 @@ from typing import Any
 from urllib.error import URLError
 from urllib.request import Request, urlopen
 
+import certifi
 from dotenv import load_dotenv
 
 from banco import (
@@ -102,7 +104,12 @@ def enviar_alerta(
     )
 
     try:
-        with abrir_url(requisicao, timeout=timeout) as resposta:
+        contexto_tls = ssl.create_default_context(cafile=certifi.where())
+        with abrir_url(
+            requisicao,
+            timeout=timeout,
+            context=contexto_tls,
+        ) as resposta:
             retorno = json.loads(resposta.read().decode("utf-8"))
     except (URLError, OSError, UnicodeDecodeError, json.JSONDecodeError):
         raise ErroEnvioAlerta() from None
