@@ -43,6 +43,19 @@ def inicializar_banco(caminho: str | Path) -> None:
                 )
                 """
             )
+            conexao.execute(
+                """
+                CREATE TABLE IF NOT EXISTS alertas (
+                    usuario_id TEXT NOT NULL,
+                    link TEXT NOT NULL,
+                    preco REAL NOT NULL,
+                    enviado_em TEXT NOT NULL,
+                    PRIMARY KEY (usuario_id, link),
+                    FOREIGN KEY (usuario_id, link)
+                        REFERENCES ofertas (usuario_id, link)
+                )
+                """
+            )
 
 
 def salvar_oferta(
@@ -121,6 +134,58 @@ def obter_historico_precos(
             (usuario_id, link_normalizado),
         ).fetchall()
     return [linha[0] for linha in linhas]
+
+
+def obter_preco_alertado(
+    caminho: str | Path, usuario_id: str, link: str
+) -> float | None:
+    link_normalizado = normalizar_link(link)
+    with closing(sqlite3.connect(caminho)) as conexao:
+        linha = conexao.execute(
+            """
+            SELECT preco
+            FROM alertas
+            WHERE usuario_id = ? AND link = ?
+            """,
+            (usuario_id, link_normalizado),
+        ).fetchone()
+    return None if linha is None else linha[0]
+
+
+def obter_ultimo_alerta_em(caminho: str | Path, usuario_id: str) -> str | None:
+    with closing(sqlite3.connect(caminho)) as conexao:
+        linha = conexao.execute(
+            """
+            SELECT MAX(enviado_em)
+            FROM alertas
+            WHERE usuario_id = ?
+            """,
+            (usuario_id,),
+        ).fetchone()
+    return None if linha is None else linha[0]
+
+
+def registrar_alerta(
+    caminho: str | Path,
+    usuario_id: str,
+    link: str,
+    preco: float,
+) -> None:
+    link_normalizado = normalizar_link(link)
+    enviado_em = datetime.now(timezone.utc).isoformat()
+    with closing(sqlite3.connect(caminho)) as conexao:
+        conexao.execute("PRAGMA foreign_keys = ON")
+        with conexao:
+            conexao.execute(
+                """
+                INSERT INTO alertas (usuario_id, link, preco, enviado_em)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT (usuario_id, link) DO UPDATE SET
+                    preco = excluded.preco,
+                    enviado_em = excluded.enviado_em
+                """,
+                (usuario_id, link_normalizado, preco, enviado_em),
+            )
 
 
 def registrar_historico(
