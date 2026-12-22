@@ -7,7 +7,7 @@ from banco import (
     salvar_oferta,
 )
 from filtro import classificar_oferta
-from precos import extrair_precos
+from precos import PrecoAmbiguoError, extrair_precos
 
 
 _URL_RE = re.compile(r"https?://[^\s<>]+", re.IGNORECASE)
@@ -20,7 +20,10 @@ def processar_mensagem(
     usuario_id: str,
     caminho_banco: str | Path = "ofertas.db",
 ) -> tuple[str, str]:
-    precos = extrair_precos(texto)
+    try:
+        precos = extrair_precos(texto)
+    except PrecoAmbiguoError:
+        return "descartada", "preco_ambiguo"
     if precos is None:
         return "descartada", "sem_preco"
 

@@ -18,6 +18,20 @@ def test_descarta_texto_sem_preco_ou_link(tmp_path):
     ) == ("descartada", "sem_link")
 
 
+def test_descarta_mensagem_com_precos_ambiguos(tmp_path):
+    caminho = tmp_path / "ofertas.db"
+
+    resultado = processar_mensagem(
+        f"Airfryer Philips R$ 899 no pix ou R$ 999 no cartão {_LINK}",
+        "grupo",
+        "usuario-1",
+        caminho,
+    )
+
+    assert resultado == ("descartada", "preco_ambiguo")
+    assert not caminho.exists()
+
+
 def test_salva_oferta_e_classifica_bom_preco(tmp_path):
     caminho = tmp_path / "ofertas.db"
     texto = f"Airfryer Philips por R$ 900 {_LINK}"
