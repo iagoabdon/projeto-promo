@@ -8,3 +8,21 @@ categorias:
 alerta:
   desconto_minimo_pct: 25
   abaixo_mediana_pct: 15
+exclusoes:
+  - usado
+  - usada
+  - seminovo
+  - seminova
+  - recondicionado
+  - recondicionada
+  - reembalado
+  - vitrine
+  - mostruario
+  - defeito
+  - defeituoso
+  - quebrado
+  - danificado
+  - avariado
+  - sucata
+  - "sem garantia"
+  - "retirada de pecas"

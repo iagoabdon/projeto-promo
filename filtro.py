@@ -31,12 +31,18 @@ def _contem_termo(texto: str, termo: str) -> bool:
     return f" {_normalizar_texto(termo)} " in f" {texto} "
 
 
-def _carregar_regras() -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, Any]]:
+def _carregar_regras() -> tuple[
+    list[dict[str, Any]],
+    list[dict[str, Any]],
+    dict[str, Any],
+    list[str],
+]:
     configuracao_categorias = _carregar_yaml(_DIRETORIO / "categorias.yaml")
     configuracao_catalogo = _carregar_yaml(_DIRETORIO / "catalogo.yaml")
 
     categorias = configuracao_categorias.get("categorias")
     alerta = configuracao_categorias.get("alerta")
+    exclusoes = configuracao_categorias.get("exclusoes")
     produtos = configuracao_catalogo.get("produtos")
     if not isinstance(categorias, list) or not isinstance(produtos, list):
         raise ValueError("Configuração deve conter listas de categorias e produtos")
@@ -44,7 +50,11 @@ def _carregar_regras() -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict
         raise ValueError("Configuração de alerta inválida")
     if "desconto_minimo_pct" not in alerta or "abaixo_mediana_pct" not in alerta:
         raise ValueError("Configuração de alerta incompleta")
-    return categorias, produtos, alerta
+    if not isinstance(exclusoes, list) or not all(
+        isinstance(termo, str) and termo.strip() for termo in exclusoes
+    ):
+        raise ValueError("Configuração da lista de exclusões inválida")
+    return categorias, produtos, alerta, exclusoes
 
 
 def _produto_correspondente(
@@ -75,8 +85,11 @@ def classificar_oferta(
     preco_original: float | None,
     historico: list[float],
 ) -> tuple[str, str]:
-    categorias, produtos, alerta = _carregar_regras()
+    categorias, produtos, alerta, exclusoes = _carregar_regras()
     texto = _normalizar_texto(titulo)
+    if any(_contem_termo(texto, termo) for termo in exclusoes):
+        return "descartada", "palavra_excluida"
+
     categorias_correspondentes = [
         categoria
         for categoria in categorias
